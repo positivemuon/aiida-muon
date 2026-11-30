@@ -12,7 +12,7 @@ license = {file = "LICENSE.txt"}
 classifiers = [
     "Programming Language :: Python",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: Free To Use But Restricted",
+    "License :: Free To Use But Restricted",
     "Natural Language :: English",
     "Development Status :: 5 - Production/Stable",
     "Framework :: AiiDA"
@@ -26,8 +26,8 @@ dependencies = [
     "pymatgen",
     "spglib>=1.9",
     "pyyaml>=3.0",
-    "pylocfield @ git+https://github.com/bonfus/pylocfield@main",
-    "aiida-impuritysupercellconv @ git+https://github.com/mikibonacci/aiida-impuritysupercellconv@main",
+    "pylocfield==0.0.1",
+    "aiida-impuritysupercellconv==1.1.1",
 ]
 
 [project.urls]
