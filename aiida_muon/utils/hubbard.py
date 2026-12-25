@@ -7,13 +7,19 @@ from aiida.engine import calcfunction
 from aiida_quantumespresso.data.hubbard_structure import HubbardStructureData
 from aiida_quantumespresso.common.hubbard import Hubbard
 
-def check_get_hubbard_u_parms(p_st, u_dict=None, new_structuredata=False):
+from aiida_muon.utils.sites_supercells import muon_fractional_position
+
+
+def check_get_hubbard_u_parms(p_st, u_dict=None, new_structuredata=False, contains_muon=None):
     """Set Hubbard U parameters for each kind of specie
 
     Parameters
     ----------
     p_st : pymatgen.core.Structure
            Structure data to be analyzed.
+    contains_muon : bool or None
+           Whether the final site is an implanted muon. ``None`` retains the
+           historical hydrogen-based inference for existing callers.
 
 
     Returns
@@ -60,14 +66,21 @@ def check_get_hubbard_u_parms(p_st, u_dict=None, new_structuredata=False):
         spc = [str(atm.specie.symbol) for atm in p_st]
         d_spc = list(set(spc))
 
-    if 1 in p_st.atomic_numbers:
-        is_muon_there = 1
+    if contains_muon is None:
+        is_muon_there = int(1 in p_st.atomic_numbers)
+        host_kinds = d_spc
+        enough_host_kinds = len(d_spc) > 1 + is_muon_there
+    elif contains_muon:
+        muon_fractional_position(p_st)
+        host_kinds = list(set(spc[:-1]))
+        enough_host_kinds = len(host_kinds) > 1
     else:
-        is_muon_there = 0
-    # 1 element compounds are not given any U values, 2 for the muon specie
+        host_kinds = d_spc
+        enough_host_kinds = len(host_kinds) > 1
+    # One-kind hosts are not given any U values.
     hub_u = {}
-    if len(d_spc) > 1+is_muon_there:  # TODO: is this correct? Is it really needed?
-        for spk in d_spc:
+    if enough_host_kinds:
+        for spk in host_kinds:
             # remove numbers from species name
             spk2 = "".join(filter(str.isalpha, spk))
             # check is in the dictorionary
