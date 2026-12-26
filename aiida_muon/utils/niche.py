@@ -59,7 +59,7 @@ class Niche:
             for j in range(i, len(frac_coords)):
                 diff = pbc_shortest_vectors(
                     lattice, eq_pos[:, j, :], frac_coords[i]
-                ).squeeze()
+                )[:, 0, :]
                 if (np.linalg.norm(diff, axis=1) < atol).any():
                     eq_list[j] = i
 
