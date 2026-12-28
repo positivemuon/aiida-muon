@@ -20,7 +20,7 @@ from aiida.orm import StructureData as LegacyStructureData
 from aiida_quantumespresso.data.hubbard_structure import HubbardStructureData
 from aiida_quantumespresso.common.hubbard import Hubbard
 
-from aiida_muon.utils.sites_supercells import niche_add_impurities, gensup
+from aiida_muon.utils.sites_supercells import niche_add_impurities, gensup, muon_fractional_position
 from aiida_muon.utils.clustering import analyze_structures
 from aiida_muon.utils.magnetism import make_collinear_getmag_kind, compute_dipolar_field
 from aiida_muon.utils.hubbard import check_get_hubbard_u_parms, create_hubbard_structure
@@ -490,7 +490,9 @@ class FindMuonWorkChain(ProtocolMixin, WorkChain):
         
         #check on the structure: if hubbard is needed, do it with append onsite... if the structure is already stored, clone it. 
         # NOTE: `check_get_hubbard_u_parms` will only return the dictionary if we have more than 2 species in the structure (muon excluded).
-        hubbard_params = check_get_hubbard_u_parms(structure.get_pymatgen(), u_dict=hubbard_dict)
+        hubbard_params = check_get_hubbard_u_parms(
+            structure.get_pymatgen(), u_dict=hubbard_dict, contains_muon=False
+        )
 
         if isinstance(structure, HubbardStructureData): # we do not do anything, we let the user define the Hubbard U 
             if not hubbard:
@@ -1242,7 +1244,7 @@ class FindMuonWorkChain(ProtocolMixin, WorkChain):
             rlx_st = rlx_node.outputs.output_structure.get_pymatgen_structure()
 
             # move muon to origin
-            musite = rlx_st.frac_coords[rlx_st.atomic_numbers.index(1)]
+            musite = muon_fractional_position(rlx_st)
             rlx_st.translate_sites(
                 range(rlx_st.num_sites), -musite, frac_coords=True, to_unit_cell=False
             )

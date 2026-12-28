@@ -3,6 +3,12 @@ An [AiiDA](www.aiida.net) workflow plugin for finding candidate implantation sit
 
 **Please note**: the code supports Quantum ESPRESSO versions higher or equal than v7.1, due to the change in the Hubbard card format in the pw.x input file.
 
+Structures passed to the relaxed-site analysis must retain the implanted muon
+as the final site, represented by H. Host hydrogen atoms remain ordinary host
+sites. `check_get_hubbard_u_parms` accepts `contains_muon=True` or `False` to
+distinguish an implanted site from host H; omitting it retains the legacy
+hydrogen-based inference.
+
 ## Dependencies
 To run the FindMuonWorkChain, aiida-core, plugin installations and aiida-quantum espresso code and computer setups are required.
 

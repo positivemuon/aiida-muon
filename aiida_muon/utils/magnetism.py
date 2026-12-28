@@ -18,6 +18,7 @@ from aiida.orm import StructureData as LegacyStructureData
 from aiida_quantumespresso.data.hubbard_structure import HubbardStructureData
 
 from aiida_muon.utils.hubbard import create_hubbard_structure
+from aiida_muon.utils.sites_supercells import muon_fractional_position
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -238,9 +239,9 @@ def compute_dip_field(p_st, magm, sc_mat, r_supst, cnt_field):
     p_scst.make_supercell(sc_mat)
 
     # center the supercell around the muon for no-PBC cases. muon at (0.5,0.5,0.5)
-    musite = r_supst.frac_coords[r_supst.atomic_numbers.index(1)]
+    musite = muon_fractional_position(r_supst)
     # remove muon atom from cell
-    r_supst.remove_sites([r_supst.atomic_numbers.index(1)])
+    r_supst.remove_sites([len(r_supst) - 1])
     r_supst.translate_sites(
         range(r_supst.num_sites), 0.5 - musite, frac_coords=True, to_unit_cell=True
     )

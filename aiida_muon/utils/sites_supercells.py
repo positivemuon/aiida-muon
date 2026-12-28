@@ -4,6 +4,14 @@ from aiida_muon.utils.niche import Niche
 from pymatgen.core import Structure
 from ase import Atoms
 
+
+def muon_fractional_position(structure: Structure):
+    """Return the terminal implanted H position, preserving any host H atoms."""
+    if len(structure) == 0 or structure.atomic_numbers[-1] != 1:
+        raise ValueError("The final structure site must be the muon, represented by H.")
+    return structure.frac_coords[-1].copy()
+
+
 def compute_suggest_supercell_size(
     structure: Atoms,
     pbc = [True, True, True],
@@ -36,11 +44,7 @@ def niche_add_impurities(
     n_st = niche_instance.apply(niche_spacing, niche_distance)
 
     # +0.001 to break symmetry if at symmetry pos
-    mu_lst = [
-        i + 0.001
-        for j, i in enumerate(n_st.frac_coords)
-        if n_st.species[j].value == niche_atom
-    ]
+    mu_lst = [i + 0.001 for i in n_st.frac_coords[len(structure):]]
 
     if verbose: 
         print(f"Muon sites: {mu_lst}")
