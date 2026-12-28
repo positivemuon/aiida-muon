@@ -7,6 +7,8 @@ from pymatgen.io.ase import AseAtomsAdaptor
 from pymatgen.symmetry import analyzer
 from pymatgen.util.coord import pbc_shortest_vectors
 
+from aiida_muon.utils.sites_supercells import muon_fractional_position
+
 ##########################################################################
 
 
@@ -19,8 +21,8 @@ def get_struct_wt_distortions(prist_stc, rlxd_stc, n_mupos, ipt_st):
     magnetically inequivalent site.
     Returns: Structure with translated displ and muon position
 
-    This function assumes that H is the particle of interest.
-    This is probably a problem when H atoms are already present.
+    The implanted muon is the final site, represented by H. The pristine
+    structure may contain that terminal site or consist only of the host.
     """
     tol = 0.001
 
@@ -31,16 +33,16 @@ def get_struct_wt_distortions(prist_stc, rlxd_stc, n_mupos, ipt_st):
     opg = spp.get_point_group_operations()
 
     # get  and remove relaxed muon position
-    mupos_rlx = rlxd_stc.frac_coords[rlxd_stc.atomic_numbers.index(1)]
-    # rlxd_stc.pop()
-    rlxd_stc.remove_sites([rlxd_stc.atomic_numbers.index(1)])
+    mupos_rlx = muon_fractional_position(rlxd_stc)
+    original_size = len(rlxd_stc)
+    rlxd_stc.remove_sites([original_size - 1])
 
     # remove initial muon position from prist_stc
-    # prist_stc.pop()
-    if 1 in prist_stc.atomic_numbers:
-        prist_stc.remove_sites([prist_stc.atomic_numbers.index(1)])
-
-    assert len(rlxd_stc.frac_coords) == len(prist_stc.frac_coords)
+    if len(prist_stc) == original_size:
+        muon_fractional_position(prist_stc)
+        prist_stc.remove_sites([len(prist_stc) - 1])
+    if prist_stc.atomic_numbers != rlxd_stc.atomic_numbers:
+        raise ValueError("Pristine and relaxed host structures must have matching site order.")
 
     # get the symmetry operations that can transform mupos_rlx to n_mupos
     symm_op = []

@@ -8,6 +8,7 @@ from pymatgen.symmetry import analyzer
 from pymatgen.util.coord import pbc_shortest_vectors
 
 from aiida_muon.workflows.utils import get_struct_wt_distortions
+from aiida_muon.utils.sites_supercells import muon_fractional_position
 
 def load_workchain_data(data):
     """load and extract relaxed structures for analysis"""
@@ -20,7 +21,7 @@ def load_workchain_data(data):
             scst = Structure.from_dict(d["rlxd_struct"])
         else:
             scst = d["rlxd_struct"]
-        mu_list.append(scst.frac_coords[scst.atomic_numbers.index(1)])  # for muon
+        mu_list.append(muon_fractional_position(scst))
         enrg_list1.append(d["energy"])
 
     # get energy diff and convert to eV

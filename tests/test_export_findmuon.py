@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from ase import Atoms
 from pymatgen.core import Lattice, Structure
 
 from aiida_muon.utils import export_findmuon as ef
@@ -180,3 +181,51 @@ def test_fields_are_lists_of_python_floats(fake_findmuon, patched_export):
             assert all(type(component) is float for component in value)
     assert list(df["B_hf_norm"]) == [0.25] * len(df)  # the last element: in Tesla
     assert "np.float64" not in df.to_csv()
+
+
+def test_distortions_keep_hydrogen_hosts_distinct_from_the_muon():
+    initial = Atoms(
+        "SiHH",
+        positions=[[0, 1, 0], [1, 0, 0], [0, 0, 0.5]],
+        cell=[10, 10, 10],
+        pbc=True,
+    )
+    relaxed = Atoms(
+        "SiHH",
+        positions=[[0, 1, 0], [1.1, 0, 0], [0, 0, 1]],
+        cell=[10, 10, 10],
+        pbc=True,
+    )
+
+    result = ef.get_distortions(initial, relaxed)
+
+    np.testing.assert_allclose(result["H"]["atm_distance_init"], [np.sqrt(2)])
+    np.testing.assert_allclose(result["H"]["atm_distance_final"], [np.sqrt(2.21)])
+    np.testing.assert_allclose(result["H"]["distortion"], [0.1])
+    np.testing.assert_allclose(
+        result["H"]["delta_distance"], [np.sqrt(2.21) - np.sqrt(2)]
+    )
+
+
+def test_distortions_reject_mismatched_host_site_order():
+    initial = Atoms("SiOH", positions=[[0, 0, 0], [1, 0, 0], [0, 1, 0]])
+    relaxed = Atoms("OSiH", positions=[[0, 0, 0], [1, 0, 0], [0, 1, 0]])
+
+    with pytest.raises(ValueError, match="matching site order"):
+        ef.get_distortions(initial, relaxed)
+
+
+def test_collective_structure_uses_terminal_muon_when_host_contains_hydrogen(
+    fake_findmuon, host_structure, aiida_profile
+):
+    host_structure.append("H", [0.1, 0.1, 0.1])
+    structure = Structure(
+        Lattice.cubic(5), ["Si", "H", "H"], [[0, 0, 0], [0.1, 0.1, 0.1], [0.6, 0.6, 0.6]]
+    )
+    entry = [structure.as_dict(), -1.0]
+    fake_findmuon.all_sites = FakeDict({"0": entry})
+    fake_findmuon.unique_sites = FakeDict({"0": entry})
+
+    result = ef.produce_collective_unit_cell(fake_findmuon)
+
+    np.testing.assert_allclose(result.sites[-1].position, [3, 3, 3])

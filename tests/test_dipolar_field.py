@@ -29,6 +29,20 @@ def test_ferromagnetic_bcc_iron():
     assert np.isclose(b_total_norm, np.linalg.norm(b_total))
 
 
+def test_hydrogen_host_and_muon_are_not_interchanged():
+    def field(nonmagnetic_species):
+        host = Structure(
+            Lattice.cubic(5),
+            ["Fe", nonmagnetic_species],
+            [[0, 0, 0], [0.2, 0.2, 0.2]],
+        )
+        relaxed = host.copy()
+        relaxed.append("H", [0.6, 0.5, 0.4])
+        return compute_dip_field(host, [2.2, 0], np.eye(3, dtype=int), relaxed, 0.0)[0]
+
+    np.testing.assert_allclose(field("H"), field("He"), atol=1e-10)
+
+
 def test_antiferromagnetic_mno():
     """MnO (rocksalt, conventional cell), 2x2x2 supercell, antiferromagnetic moments of 4.6 mu_B along z.
 
